@@ -14,13 +14,17 @@ export class HistorialService {
   private apiService = inject(ApiService);
 
   getResumen(
-    fechaInicio: string,
-    fechaFin: string,
+    fechaInicio?: string | null,
+    fechaFin?: string | null,
     idSucursal?: number | null,
   ): Observable<ApiHistorialResponse<HistorialResumenItem[]>> {
-    let params = new HttpParams()
-      .set("fecha_inicio", fechaInicio)
-      .set("fecha_fin", fechaFin);
+    let params = new HttpParams();
+    if (fechaInicio) {
+      params = params.set("fecha_inicio", fechaInicio);
+    }
+    if (fechaFin) {
+      params = params.set("fecha_fin", fechaFin);
+    }
     if (idSucursal) {
       params = params.set("id_sucursal", idSucursal.toString());
     }

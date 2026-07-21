@@ -7,10 +7,6 @@ import { SucursalService } from "../../core/services/sucursal.service";
 import { AuthService } from "../../core/services/auth.service";
 import { HistorialResumenItem } from "./models/historial.models";
 import { HistorialChartComponent } from "./components/historial-chart/historial-chart.component";
-import {
-  getTodayBolivia,
-  getFirstDayOfMonthBolivia,
-} from "../../core/utils/date.utils";
 
 @Component({
   selector: "app-historial",
@@ -117,10 +113,9 @@ import {
         <!-- Tabla Desktop -->
         @if (!cargando() && !error() && resumen().length > 0) {
           <div
-            class="bg-white rounded-2xl shadow-sm border border-gray-100 overflow-hidden"
+            class="hidden md:block bg-white rounded-2xl shadow-sm border border-gray-100 overflow-hidden"
           >
-            <!-- Desktop Table -->
-            <div class="hidden md:block overflow-x-auto">
+            <div class="overflow-x-auto">
               <table class="w-full">
                 <thead>
                   <tr class="border-b border-gray-100 bg-gray-50/50">
@@ -251,90 +246,128 @@ import {
                 </tfoot>
               </table>
             </div>
+          </div>
+        }
 
-            <!-- Mobile Cards -->
-            <div class="md:hidden divide-y divide-gray-100">
-              @for (item of resumen(); track item.fecha) {
-                <div
-                  class="p-4 active:bg-gray-50 cursor-pointer"
-                  (click)="verDetalleDia(item.fecha)"
-                >
-                  <div class="flex items-start justify-between mb-3">
-                    <div>
-                      <p class="text-sm font-bold text-gray-900">
-                        {{ formatFechaCompleta(item.fecha) }}
-                      </p>
-                      <span
-                        class="inline-flex mt-1 items-center gap-1 px-2 py-0.5 rounded-full text-[10px] font-bold bg-purple-50 text-purple-700 border border-purple-100"
-                      >
-                        {{ sucursalNombre() }}
-                      </span>
-                    </div>
-                    <button
-                      (click)="verDetalleDia(item.fecha); $event.stopPropagation()"
-                      class="px-3 py-1.5 rounded-lg text-xs font-bold text-pink-600 bg-pink-50 hover:bg-pink-100 transition-colors"
-                    >
-                      Ver día
-                    </button>
-                  </div>
-                  <div class="grid grid-cols-3 gap-2">
-                    <div class="bg-emerald-50 rounded-lg p-2 text-center">
-                      <p class="text-[10px] font-bold text-emerald-600 uppercase mb-0.5">
-                        Efectivo
-                      </p>
-                      <p class="text-xs font-bold text-emerald-700">
-                        Bs. {{ item.total_efectivo | number : "1.2-2" }}
-                      </p>
-                    </div>
-                    <div class="bg-blue-50 rounded-lg p-2 text-center">
-                      <p class="text-[10px] font-bold text-blue-600 uppercase mb-0.5">
-                        QR
-                      </p>
-                      <p class="text-xs font-bold text-blue-700">
-                        Bs. {{ item.total_qr | number : "1.2-2" }}
-                      </p>
-                    </div>
-                    <div class="bg-gray-100 rounded-lg p-2 text-center">
-                      <p class="text-[10px] font-bold text-gray-600 uppercase mb-0.5">
-                        Total
-                      </p>
-                      <p class="text-xs font-bold text-gray-900">
-                        Bs. {{ item.total | number : "1.2-2" }}
-                      </p>
-                    </div>
-                  </div>
+        <!-- Mobile Cards -->
+        @if (!cargando() && !error() && resumen().length > 0) {
+          <div class="md:hidden flex flex-col gap-3">
+            @for (item of resumen(); track item.fecha) {
+              <div
+                class="bg-white rounded-2xl shadow-sm border border-gray-100 p-4 cursor-pointer active:bg-gray-50 transition-colors"
+                (click)="verDetalleDia(item.fecha)"
+              >
+                <div class="flex items-start justify-between mb-4">
+                  <p class="text-sm font-bold text-gray-900">
+                    {{ formatFechaCompleta(item.fecha) }}
+                  </p>
+                  <span
+                    class="inline-flex items-center px-3 py-1 rounded-full text-xs font-semibold bg-blue-100 text-blue-700"
+                  >
+                    {{ sucursalNombre() }}
+                  </span>
                 </div>
-              }
-              <!-- Footer mobile -->
-              <div class="p-4 bg-pink-50/50">
-                <p class="text-xs font-bold text-gray-700 mb-2">
-                  Totales del período
-                </p>
-                <div class="grid grid-cols-3 gap-2">
-                  <div class="bg-emerald-100 rounded-lg p-2 text-center">
-                    <p class="text-[10px] font-bold text-emerald-700 uppercase mb-0.5">
+
+                <div class="grid grid-cols-2 gap-4 mb-4">
+                  <div>
+                    <p
+                      class="text-[10px] font-bold text-gray-500 uppercase tracking-wider mb-1"
+                    >
                       Efectivo
                     </p>
-                    <p class="text-xs font-bold text-emerald-800">
-                      Bs. {{ totalesPeriodo().total_efectivo | number : "1.2-2" }}
+                    <p class="text-base font-bold text-gray-900">
+                      Bs. {{ item.total_efectivo | number : "1.2-2" }}
                     </p>
                   </div>
-                  <div class="bg-blue-100 rounded-lg p-2 text-center">
-                    <p class="text-[10px] font-bold text-blue-700 uppercase mb-0.5">
+                  <div>
+                    <p
+                      class="text-[10px] font-bold text-gray-500 uppercase tracking-wider mb-1"
+                    >
                       QR
                     </p>
-                    <p class="text-xs font-bold text-blue-800">
-                      Bs. {{ totalesPeriodo().total_qr | number : "1.2-2" }}
+                    <p class="text-base font-bold text-gray-900">
+                      Bs. {{ item.total_qr | number : "1.2-2" }}
                     </p>
                   </div>
-                  <div class="bg-gray-200 rounded-lg p-2 text-center">
-                    <p class="text-[10px] font-bold text-gray-700 uppercase mb-0.5">
+                </div>
+
+                <div class="flex items-end justify-between">
+                  <div>
+                    <p
+                      class="text-[10px] font-bold text-gray-500 uppercase tracking-wider mb-1"
+                    >
                       Total
                     </p>
-                    <p class="text-xs font-bold text-gray-900">
-                      Bs. {{ totalesPeriodo().total | number : "1.2-2" }}
+                    <p class="text-lg font-bold text-emerald-500">
+                      Bs. {{ item.total | number : "1.2-2" }}
                     </p>
                   </div>
+                  <button
+                    (click)="verDetalleDia(item.fecha); $event.stopPropagation()"
+                    class="w-10 h-10 rounded-full bg-pink-500 hover:bg-pink-600 active:bg-pink-700 transition-colors flex items-center justify-center shadow-sm"
+                    aria-label="Ver día"
+                  >
+                    <svg
+                      xmlns="http://www.w3.org/2000/svg"
+                      class="h-4 w-4 text-white"
+                      fill="none"
+                      viewBox="0 0 24 24"
+                      stroke="currentColor"
+                      stroke-width="2.5"
+                    >
+                      <path
+                        stroke-linecap="round"
+                        stroke-linejoin="round"
+                        d="M15 12a3 3 0 11-6 0 3 3 0 016 0z"
+                      />
+                      <path
+                        stroke-linecap="round"
+                        stroke-linejoin="round"
+                        d="M2.458 12C3.732 7.943 7.523 5 12 5c4.478 0 8.268 2.943 9.542 7-1.274 4.057-5.064 7-9.542 7-4.477 0-8.268-2.943-9.542-7z"
+                      />
+                    </svg>
+                  </button>
+                </div>
+              </div>
+            }
+
+            <!-- Footer mobile -->
+            <div
+              class="bg-pink-50/50 rounded-2xl border border-pink-100 p-4"
+            >
+              <p class="text-xs font-bold text-gray-700 mb-3">
+                Totales del período
+              </p>
+              <div class="grid grid-cols-3 gap-2">
+                <div class="bg-emerald-100 rounded-lg p-2 text-center">
+                  <p
+                    class="text-[10px] font-bold text-emerald-700 uppercase mb-0.5"
+                  >
+                    Efectivo
+                  </p>
+                  <p class="text-xs font-bold text-emerald-800">
+                    Bs. {{ totalesPeriodo().total_efectivo | number : "1.2-2" }}
+                  </p>
+                </div>
+                <div class="bg-blue-100 rounded-lg p-2 text-center">
+                  <p
+                    class="text-[10px] font-bold text-blue-700 uppercase mb-0.5"
+                  >
+                    QR
+                  </p>
+                  <p class="text-xs font-bold text-blue-800">
+                    Bs. {{ totalesPeriodo().total_qr | number : "1.2-2" }}
+                  </p>
+                </div>
+                <div class="bg-gray-200 rounded-lg p-2 text-center">
+                  <p
+                    class="text-[10px] font-bold text-gray-700 uppercase mb-0.5"
+                  >
+                    Total
+                  </p>
+                  <p class="text-xs font-bold text-gray-900">
+                    Bs. {{ totalesPeriodo().total | number : "1.2-2" }}
+                  </p>
                 </div>
               </div>
             </div>
@@ -350,8 +383,8 @@ export class HistorialComponent implements OnInit {
   private authService = inject(AuthService);
   private router = inject(Router);
 
-  fechaInicio = getFirstDayOfMonthBolivia();
-  fechaFin = getTodayBolivia();
+  fechaInicio = "";
+  fechaFin = "";
   idSucursalFiltro = signal<number | null>(null);
 
   resumen = signal<HistorialResumenItem[]>([]);

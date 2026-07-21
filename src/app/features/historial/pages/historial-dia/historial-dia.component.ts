@@ -3,6 +3,7 @@ import { CommonModule } from "@angular/common";
 import { ActivatedRoute, Router, RouterModule } from "@angular/router";
 import { HistorialService } from "../../services/historial.service";
 import { SucursalService } from "../../../../core/services/sucursal.service";
+import { AuthService } from "../../../../core/services/auth.service";
 import { HistorialDiaItem } from "../../models/historial.models";
 import { VentaDetalle } from "../../../ventas/models/venta.models";
 
@@ -85,10 +86,9 @@ import { VentaDetalle } from "../../../ventas/models/venta.models";
         <!-- Tabla Desktop -->
         @if (!cargando() && !error() && ventasPorDia().length > 0) {
           <div
-            class="bg-white rounded-2xl shadow-sm border border-gray-100 overflow-hidden"
+            class="hidden md:block bg-white rounded-2xl shadow-sm border border-gray-100 overflow-hidden"
           >
-            <!-- Desktop -->
-            <div class="hidden md:block overflow-x-auto">
+            <div class="overflow-x-auto">
               <table class="w-full">
                 <thead>
                   <tr class="border-b border-gray-100 bg-gray-50/50">
@@ -236,99 +236,150 @@ import { VentaDetalle } from "../../../ventas/models/venta.models";
                 </tfoot>
               </table>
             </div>
+          </div>
+        }
 
-            <!-- Mobile Cards -->
-            <div class="md:hidden divide-y divide-gray-100">
-              @for (venta of ventasPorDia(); track venta.id_venta) {
-                <div class="p-4">
-                  <div class="flex items-start justify-between mb-3">
-                    <div>
-                      <div class="flex items-center gap-2">
-                        <span class="text-xs font-mono text-gray-400">
-                          #{{ venta.id_venta }}
-                        </span>
-                        <span class="text-sm font-bold text-gray-900">
-                          {{ formatearHora(venta.fecha) }}
-                        </span>
-                      </div>
-                      <div class="flex items-center gap-2 mt-1">
-                        <span
-                          class="inline-flex items-center gap-1 px-2 py-0.5 rounded-full text-[10px] font-bold bg-purple-50 text-purple-700 border border-purple-100"
-                        >
-                          {{ venta.nombre_sucursal }}
-                        </span>
-                        <span
-                          class="inline-flex items-center justify-center px-2 py-0.5 rounded-full bg-orange-50 text-orange-700 text-[10px] font-bold"
-                        >
-                          {{ venta.num_items }} items
-                        </span>
-                      </div>
-                    </div>
-                    <button
-                      (click)="verDetalleVenta(venta.id_venta)"
-                      class="px-3 py-1.5 rounded-lg text-xs font-bold text-pink-600 bg-pink-50 hover:bg-pink-100 transition-colors"
+        <!-- Mobile Cards (renderizado independiente del contenedor desktop) -->
+        @if (!cargando() && !error() && ventasPorDia().length > 0) {
+          <div class="md:hidden flex flex-col gap-3">
+            @for (venta of ventasPorDia(); track venta.id_venta) {
+              <div
+                class="bg-white rounded-2xl shadow-sm border border-gray-100 border-l-4 border-l-teal-500 p-4"
+              >
+                <div class="flex items-start justify-between mb-4">
+                  <p class="text-base font-bold text-gray-900">
+                    {{ getUsername(venta) }}
+                  </p>
+                  <span
+                    class="inline-flex items-center px-3 py-1 rounded-full text-xs font-semibold bg-teal-100 text-teal-700"
+                  >
+                    {{ formatearHoraConSegundos(venta.fecha) }}
+                  </span>
+                </div>
+
+                <div class="grid grid-cols-2 gap-4 mb-4">
+                  <div>
+                    <p
+                      class="text-[10px] font-bold text-gray-500 uppercase tracking-wider mb-1"
                     >
-                      Ver
-                    </button>
+                      Sucursal
+                    </p>
+                    <p class="text-base font-bold text-gray-900">
+                      {{ venta.nombre_sucursal }}
+                    </p>
                   </div>
-                  <div class="grid grid-cols-3 gap-2">
-                    <div class="bg-emerald-50 rounded-lg p-2 text-center">
-                      <p class="text-[10px] font-bold text-emerald-600 uppercase mb-0.5">
-                        Efectivo
-                      </p>
-                      <p class="text-xs font-bold text-emerald-700">
-                        Bs. {{ venta.monto_efectivo | number : "1.2-2" }}
-                      </p>
-                    </div>
-                    <div class="bg-blue-50 rounded-lg p-2 text-center">
-                      <p class="text-[10px] font-bold text-blue-600 uppercase mb-0.5">
-                        QR
-                      </p>
-                      <p class="text-xs font-bold text-blue-700">
-                        Bs. {{ venta.monto_qr | number : "1.2-2" }}
-                      </p>
-                    </div>
-                    <div class="bg-gray-100 rounded-lg p-2 text-center">
-                      <p class="text-[10px] font-bold text-gray-600 uppercase mb-0.5">
-                        Total
-                      </p>
-                      <p class="text-xs font-bold text-gray-900">
-                        Bs. {{ venta.total | number : "1.2-2" }}
-                      </p>
-                    </div>
+                  <div>
+                    <p
+                      class="text-[10px] font-bold text-gray-500 uppercase tracking-wider mb-1"
+                    >
+                      Vasos
+                    </p>
+                    <p class="text-base font-bold text-gray-900">
+                      {{ venta.num_items }}
+                    </p>
                   </div>
                 </div>
-              }
-              <!-- Footer mobile -->
-              <div class="p-4 bg-pink-50/50">
-                <p class="text-xs font-bold text-gray-700 mb-2">
-                  Totales del día
-                </p>
-                <div class="grid grid-cols-3 gap-2">
-                  <div class="bg-emerald-100 rounded-lg p-2 text-center">
-                    <p class="text-[10px] font-bold text-emerald-700 uppercase mb-0.5">
+
+                <div class="grid grid-cols-2 gap-4 mb-4">
+                  <div>
+                    <p
+                      class="text-[10px] font-bold text-gray-500 uppercase tracking-wider mb-1"
+                    >
                       Efectivo
                     </p>
-                    <p class="text-xs font-bold text-emerald-800">
-                      Bs. {{ totalesDia().total_efectivo | number : "1.2-2" }}
+                    <p class="text-base font-bold text-gray-900">
+                      Bs. {{ venta.monto_efectivo | number : "1.2-2" }}
                     </p>
                   </div>
-                  <div class="bg-blue-100 rounded-lg p-2 text-center">
-                    <p class="text-[10px] font-bold text-blue-700 uppercase mb-0.5">
+                  <div>
+                    <p
+                      class="text-[10px] font-bold text-gray-500 uppercase tracking-wider mb-1"
+                    >
                       QR
                     </p>
-                    <p class="text-xs font-bold text-blue-800">
-                      Bs. {{ totalesDia().total_qr | number : "1.2-2" }}
+                    <p class="text-base font-bold text-gray-900">
+                      Bs. {{ venta.monto_qr | number : "1.2-2" }}
                     </p>
                   </div>
-                  <div class="bg-gray-200 rounded-lg p-2 text-center">
-                    <p class="text-[10px] font-bold text-gray-700 uppercase mb-0.5">
+                </div>
+
+                <div class="flex items-end justify-between">
+                  <div>
+                    <p
+                      class="text-[10px] font-bold text-gray-500 uppercase tracking-wider mb-1"
+                    >
                       Total
                     </p>
-                    <p class="text-xs font-bold text-gray-900">
-                      Bs. {{ totalesDia().total | number : "1.2-2" }}
+                    <p class="text-lg font-bold text-emerald-500">
+                      Bs. {{ venta.total | number : "1.2-2" }}
                     </p>
                   </div>
+                  <button
+                    (click)="verDetalleVenta(venta.id_venta)"
+                    class="w-10 h-10 rounded-full bg-teal-500 hover:bg-teal-600 active:bg-teal-700 transition-colors flex items-center justify-center shadow-sm"
+                    aria-label="Ver detalle"
+                  >
+                    <svg
+                      xmlns="http://www.w3.org/2000/svg"
+                      class="h-4 w-4 text-white"
+                      fill="none"
+                      viewBox="0 0 24 24"
+                      stroke="currentColor"
+                      stroke-width="2.5"
+                    >
+                      <path
+                        stroke-linecap="round"
+                        stroke-linejoin="round"
+                        d="M15 12a3 3 0 11-6 0 3 3 0 016 0z"
+                      />
+                      <path
+                        stroke-linecap="round"
+                        stroke-linejoin="round"
+                        d="M2.458 12C3.732 7.943 7.523 5 12 5c4.478 0 8.268 2.943 9.542 7-1.274 4.057-5.064 7-9.542 7-4.477 0-8.268-2.943-9.542-7z"
+                      />
+                    </svg>
+                  </button>
+                </div>
+              </div>
+            }
+
+            <!-- Footer mobile -->
+            <div
+              class="bg-pink-50/50 rounded-2xl border border-pink-100 p-4"
+            >
+              <p class="text-xs font-bold text-gray-700 mb-3">
+                Totales del día
+              </p>
+              <div class="grid grid-cols-3 gap-2">
+                <div class="bg-emerald-100 rounded-lg p-2 text-center">
+                  <p
+                    class="text-[10px] font-bold text-emerald-700 uppercase mb-0.5"
+                  >
+                    Efectivo
+                  </p>
+                  <p class="text-xs font-bold text-emerald-800">
+                    Bs. {{ totalesDia().total_efectivo | number : "1.2-2" }}
+                  </p>
+                </div>
+                <div class="bg-blue-100 rounded-lg p-2 text-center">
+                  <p
+                    class="text-[10px] font-bold text-blue-700 uppercase mb-0.5"
+                  >
+                    QR
+                  </p>
+                  <p class="text-xs font-bold text-blue-800">
+                    Bs. {{ totalesDia().total_qr | number : "1.2-2" }}
+                  </p>
+                </div>
+                <div class="bg-gray-200 rounded-lg p-2 text-center">
+                  <p
+                    class="text-[10px] font-bold text-gray-700 uppercase mb-0.5"
+                  >
+                    Total
+                  </p>
+                  <p class="text-xs font-bold text-gray-900">
+                    Bs. {{ totalesDia().total | number : "1.2-2" }}
+                  </p>
                 </div>
               </div>
             </div>
@@ -467,6 +518,7 @@ export class HistorialDiaComponent implements OnInit {
   private router = inject(Router);
   private historialService = inject(HistorialService);
   private sucursalService = inject(SucursalService);
+  private authService = inject(AuthService);
 
   fecha = signal("");
   idSucursal = signal<number | null>(null);
@@ -563,6 +615,29 @@ export class HistorialDiaComponent implements OnInit {
     } catch {
       return fecha;
     }
+  }
+
+  formatearHoraConSegundos(fecha: string): string {
+    try {
+      const d = new Date(fecha);
+      const hh = String(d.getHours()).padStart(2, "0");
+      const mm = String(d.getMinutes()).padStart(2, "0");
+      const ss = String(d.getSeconds()).padStart(2, "0");
+      return `${hh}:${mm}:${ss}`;
+    } catch {
+      return fecha;
+    }
+  }
+
+  getUsername(venta: HistorialDiaItem): string {
+    if (venta.username) {
+      return venta.username;
+    }
+    const current = this.authService.currentUser?.username;
+    if (current) {
+      return current;
+    }
+    return `#${venta.id_venta}`;
   }
 
   formatFechaCompleta(fecha: string): string {

@@ -13,6 +13,7 @@ export interface HistorialDiaItem {
   monto_efectivo: number;
   monto_qr: number;
   total: number;
+  username?: string;
 }
 
 export interface ApiHistorialResponse<T> {
