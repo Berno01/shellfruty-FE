@@ -54,6 +54,13 @@ import { Subscription } from "rxjs";
               >
                 Menu
               </a>
+              <a
+                routerLink="/historial"
+                routerLinkActive="bg-shell-pink-500 text-white shadow-md shadow-pink-200"
+                class="px-8 py-2.5 rounded-full text-sm font-bold text-gray-500 hover:text-gray-900 transition-all duration-300"
+              >
+                Historial
+              </a>
             </ng-container>
             <ng-template #vendedorLinks>
               <a
@@ -230,6 +237,14 @@ import { Subscription } from "rxjs";
             class="block px-4 py-3 rounded-xl text-base font-bold text-gray-600 hover:bg-gray-50 hover:text-gray-900 transition-colors"
           >
             Menu
+          </a>
+          <a
+            routerLink="/historial"
+            (click)="closeMobileMenu()"
+            routerLinkActive="bg-pink-50 text-shell-pink-600"
+            class="block px-4 py-3 rounded-xl text-base font-bold text-gray-600 hover:bg-gray-50 hover:text-gray-900 transition-colors"
+          >
+            Historial
           </a>
 
           <!-- Divider -->
