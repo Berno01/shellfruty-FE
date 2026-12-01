@@ -15,6 +15,7 @@ import { Router, RouterLink } from "@angular/router";
 import { VentaService } from "./services/venta.service";
 import { AbastecimientoService } from "./services/abastecimiento.service";
 import { AuthService } from "../../core/services/auth.service";
+import { CategoriaMenu } from "../menu/services/menu.service";
 import {
   SucursalService,
   Sucursal,
@@ -1139,7 +1140,7 @@ import {
           </button>
         </div>
 
-        <div class="overflow-y-auto flex-1 p-5 space-y-6">
+        <div class="overflow-y-auto flex-auto min-h-0 p-5 space-y-6">
           <!-- Registros del día -->
           <div>
             <h3
@@ -1198,8 +1199,16 @@ import {
             >
               Nuevo Registro
             </h3>
+            <div
+              *ngIf="vasosMenuItems().length === 0 && isLoadingAbMenus()"
+              class="flex justify-center py-6"
+            >
+              <div
+                class="h-8 w-8 border-4 border-pink-200 border-t-[#eaa6b6] rounded-full animate-spin"
+              ></div>
+            </div>
             <p
-              *ngIf="vasosMenuItems().length === 0"
+              *ngIf="vasosMenuItems().length === 0 && !isLoadingAbMenus()"
               class="text-slate-400 text-sm italic text-center py-4 bg-slate-50 rounded-xl border border-dashed border-slate-200"
             >
               No se encontraron productos en el menú.
@@ -1358,7 +1367,7 @@ import {
         </div>
 
         <!-- Body -->
-        <div class="overflow-y-auto flex-1 p-5">
+        <div class="overflow-y-auto flex-auto min-h-0 p-5">
           <!-- Loading -->
           <div *ngIf="isLoadingSaldo()" class="flex justify-center py-10">
             <div
@@ -1936,6 +1945,7 @@ export class VentasComponent implements OnInit, OnDestroy {
   // ── Abastecimiento signals ────────────────────────────────────
   showAbastecimientoModal = signal<boolean>(false);
   vasosMenuItems = signal<MenuVenta[]>([]);
+  isLoadingAbMenus = signal(false);
   vasosQuantities = signal<Record<number, number>>({});
   abastecimientosHoy = signal<Abastecimiento[]>([]);
   isLoadingAbastecimiento = signal<boolean>(false);
@@ -2307,10 +2317,31 @@ export class VentasComponent implements OnInit, OnDestroy {
   // ── Abastecimiento methods ────────────────────────────────────
 
   openAbastecimientoModal() {
-    // Cargar todos los productos del menú desde el cache
-    const allMenus = this.ventaService.getCachedMenus();
-    const allCats = this.ventaService.getCachedCategories();
+    // Mostrar al instante lo que haya en cache...
+    this.vasosMenuItems.set(
+      this.sortAbMenus(
+        this.ventaService.getCachedMenus(),
+        this.ventaService.getCachedCategories(),
+      ),
+    );
+    this.vasosQuantities.set({});
+    this.showAbastecimientoModal.set(true);
+    this.loadAbastecimientosHoy();
 
+    // ...y siempre traer la lista real desde la API. Antes dependía solo del
+    // cache de localStorage, que solo se llena al entrar a "Nueva venta"; en un
+    // dispositivo nuevo o con datos borrados el modal quedaba vacío.
+    this.isLoadingAbMenus.set(true);
+    this.ventaService.fetchMenusAndCategories().subscribe({
+      next: ({ menus, categorias }) => {
+        this.vasosMenuItems.set(this.sortAbMenus(menus, categorias));
+        this.isLoadingAbMenus.set(false);
+      },
+      error: () => this.isLoadingAbMenus.set(false),
+    });
+  }
+
+  private sortAbMenus(allMenus: MenuVenta[], allCats: CategoriaMenu[]) {
     // Prioridad: vasos → crepes → brownies → resto
     const PRIORITY = ["vaso", "crepe", "brownie"];
     const catName = (id: number | undefined) =>
@@ -2323,18 +2354,13 @@ export class VentasComponent implements OnInit, OnDestroy {
       return idx === -1 ? PRIORITY.length : idx;
     };
 
-    const sorted = [...allMenus].sort((a, b) => {
+    return [...allMenus].sort((a, b) => {
       const pa = priorityOf(a.id_categoria_menu);
       const pb = priorityOf(b.id_categoria_menu);
       if (pa !== pb) return pa - pb;
       if (pa < PRIORITY.length) return a.precio_menu - b.precio_menu;
       return 0;
     });
-
-    this.vasosMenuItems.set(sorted);
-    this.vasosQuantities.set({});
-    this.showAbastecimientoModal.set(true);
-    this.loadAbastecimientosHoy();
   }
 
   closeAbastecimientoModal() {

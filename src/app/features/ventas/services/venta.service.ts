@@ -1,5 +1,6 @@
 import { Injectable, inject } from "@angular/core";
-import { Observable } from "rxjs";
+import { Observable, forkJoin, of } from "rxjs";
+import { catchError, map } from "rxjs/operators";
 import { HttpParams } from "@angular/common/http";
 import { ApiService } from "../../../core/services/api.service";
 import { AuthService } from "../../../core/services/auth.service";
@@ -280,6 +281,51 @@ export class VentaService {
         error: (err) =>
           console.error("Error cargando categorías para venta", err),
       });
+  }
+
+  /**
+   * Obtiene menús y categorías directamente de la API (sin depender del cache),
+   * y de paso actualiza el cache. Si una petición falla, devuelve el cache.
+   */
+  fetchMenusAndCategories(): Observable<{
+    menus: MenuVenta[];
+    categorias: CategoriaMenu[];
+  }> {
+    const menus$ = this.apiService
+      .get<ApiResponse<MenuVenta[]>>("venta/menus")
+      .pipe(
+        map((res) => {
+          if (!res.success || !res.data) return this.getCachedMenus();
+          const sanitized = res.data.map((menu) => ({
+            ...menu,
+            url_foto: this.sanitizeImageUrl(menu.url_foto),
+          }));
+          this.safeSetItem(this.MENUS_CACHE_KEY, sanitized);
+          return sanitized;
+        }),
+        catchError(() => of(this.getCachedMenus())),
+      );
+
+    const categorias$ = this.apiService
+      .get<ApiResponse<CategoriaMenu[]>>("menu/categoria-menu")
+      .pipe(
+        map((res) => {
+          if (!res.success || !res.data) return this.getCachedCategories();
+          this.safeSetItem(this.CATEGORIAS_CACHE_KEY, res.data);
+          return res.data;
+        }),
+        catchError(() => of(this.getCachedCategories())),
+      );
+
+    return forkJoin({ menus: menus$, categorias: categorias$ });
+  }
+
+  private safeSetItem(key: string, value: unknown) {
+    try {
+      localStorage.setItem(key, JSON.stringify(value));
+    } catch (e) {
+      console.warn(`No se pudo guardar ${key} en localStorage`, e);
+    }
   }
 
   getCachedMenus(): MenuVenta[] {

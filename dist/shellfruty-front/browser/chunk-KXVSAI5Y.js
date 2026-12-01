@@ -1,0 +1,1 @@
+function r(){let n=new Date,e=n.getTime()+n.getTimezoneOffset()*6e4,o=new Date(e+-4*36e5);return a(o)}function a(t){let n=t.getFullYear(),e=String(t.getMonth()+1).padStart(2,"0"),o=String(t.getDate()).padStart(2,"0");return`${n}-${e}-${o}`}export{r as a};
